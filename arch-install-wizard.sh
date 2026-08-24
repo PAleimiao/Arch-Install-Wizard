@@ -697,7 +697,47 @@ detect_memory() {
 }
 
 get_disks() {
-    lsblk -d -n -o NAME,SIZE,MODEL,TYPE | awk '$4=="disk" {print "/dev/"$1, $2, $3}'
+    local disks=""
+
+    # 方法1: lsblk 不过滤 TYPE，只排除 rom/part/lvm
+    disks=$(lsblk -d -n -o NAME,SIZE,MODEL,TYPE 2>/dev/null | 
+        awk '$4!~/^rom$|^part$|^lvm$|^crypt$/ {print "/dev/"$1, $2, $3}')
+
+    # 方法2: 如果方法1为空，遍历 /sys/block/（兼容所有内核识别的块设备）
+    if [[ -z "$disks" ]]; then
+        for dev in /sys/block/*; do
+            [[ -d "$dev" ]] || continue
+            local name=$(basename "$dev")
+            # 跳过 loop 和 ram
+            [[ "$name" == loop* ]] && continue
+            [[ "$name" == ram* ]] && continue
+            [[ "$name" == dm-* ]] && continue
+            local size=$(cat "$dev/size" 2>/dev/null)
+            [[ -z "$size" ]] && continue
+            # 转换 size 为人类可读
+            local size_hr=""
+            if command -v numfmt &>/dev/null; then
+                size_hr=$(numfmt --from=si --to=iec "$((size * 512))" 2>/dev/null || echo "${size}sectors")
+            else
+                size_hr="${size}sectors"
+            fi
+            local model=$(cat "$dev/device/model" 2>/dev/null | tr -d ' ')
+            [[ -z "$model" ]] && model="Unknown"
+            disks="${disks}/dev/$name $size_hr $model"$'\n'
+        done
+    fi
+
+    # 方法3: 如果还是为空，用 blkid
+    if [[ -z "$disks" ]]; then
+        disks=$(blkid -o device 2>/dev/null | while read dev; do
+            local name=$(basename "$dev")
+            local size=$(lsblk -d -n -o SIZE "/dev/$name" 2>/dev/null)
+            [[ -z "$size" ]] && size="?"
+            echo "/dev/$name $size Unknown"
+        done)
+    fi
+
+    echo -e "$disks"
 }
 
 detect_dual_boot() {
