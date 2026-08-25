@@ -1113,7 +1113,12 @@ swapon ${disk}2"
 
 set -e
 
-trap 'echo "[!] Installation failed at line $LINENO"; echo "[$(date)] Line $LINENO: $BASH_COMMAND" >> /tmp/arch-install-error.log; exit 1' ERR
+error_handler() {
+    echo "ERROR at line \$LINENO" >&2
+    echo "[\$(date)] Line \$LINENO: \$BASH_COMMAND" >> /tmp/arch-install-error.log
+    exit 1
+}
+trap error_handler ERR
 
 echo "$(t "[AUTO] Arch Linux 安装开始...")"
 
