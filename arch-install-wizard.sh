@@ -1120,25 +1120,25 @@ error_handler() {
 }
 trap error_handler ERR
 
-echo "$(t "[AUTO] Arch Linux 安装开始...")"
+echo "[AUTO] Arch Linux installation starting..."
 
 # 1. 基础设置
-echo "$(t "[NET] 设置网络...")"
+echo "[NET] Setting up network..."
 timedatectl set-ntp true
 
 # 2. 镜像源
-echo "$(t "[MIRROR] 配置镜像源...")"
+echo "[MIRROR] Configuring mirror source..."
 $mirror_block
 $multilib
 
 # 3. 分区
-echo "$(t "[DISK] 正在分区 $disk...")"
+echo "[DISK] Partitioning $disk..."
 $part_cmd
 
-echo "$(t "[OK] 分区完成")"
+echo "[OK] Partitioning complete"
 
 # 4. 安装基础系统
-echo "$(t "[PKG] 安装基础系统（可能需要 10-30 分钟）...")"
+echo "[PKG] Installing base system (may take 10-30 minutes)..."
 pacstrap /mnt base base-devel linux linux-firmware linux-headers \\
     grub efibootmgr os-prober networkmanager vim nano git curl wget \\
     man-db man-pages texinfo bash-completion \\
@@ -1151,7 +1151,7 @@ pacstrap /mnt base base-devel linux linux-firmware linux-headers \\
 genfstab -U /mnt >> /mnt/etc/fstab
 
 # 6. Chroot
-echo "$(t "[CFG] 配置系统...")"
+echo "[CFG] Configuring system..."
 arch-chroot /mnt /bin/bash << 'CHROOT'
 
 # 基础配置
@@ -1212,7 +1212,7 @@ $dm_enable
 CHROOT
 
 # 7. GRUB
-echo "$(t "[BOOT] 安装引导...")"
+echo "[BOOT] Installing bootloader..."
 arch-chroot /mnt grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=GRUB
 arch-chroot /mnt grub-mkconfig -o /boot/grub/grub.cfg
 
@@ -1220,13 +1220,13 @@ arch-chroot /mnt grub-mkconfig -o /boot/grub/grub.cfg
 umount -R /mnt
 echo ""
 echo "============================================"
-echo "$(t "[OK] Arch Linux 安装完成！")"
+echo "[OK] Arch Linux installation complete!"
 echo ""
-echo "$(t "用户名: ${CFG[username]}")"
+echo "Username: ${CFG[username]}"
 echo "密码:   ${CFG[password]}"
 echo "桌面:   ${CFG[de]}"
 echo ""
-echo "$(t "请执行 reboot 重启")"
+echo "Please run reboot to restart"
 echo "============================================"
 EOF
 
