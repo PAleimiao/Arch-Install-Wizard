@@ -13,9 +13,10 @@ declare -A CFG
 declare -A I18N
 
 select_language() {
-    local choice=$(dialog --title "Language / Yu Yan" --menu "Select language / Xuan Ze Yu Yan:" 12 55 2 \
+    local choice
+    choice=$(dialog --title "Language / Yu Yan" --menu "Select language / Xuan Ze Yu Yan:" 12 55 2 \
         "zh" "Chinese (Han Yu Pin Yin)" \
-        "en" "English" 2>&1 >/dev/tty)
+        "en" "English" 2>&1 >/dev/tty) || choice=""
     CFG[lang]="${choice:-en}"
 }
 
@@ -539,10 +540,7 @@ t() {
     echo "${I18N[$1]:-$1}"
 }
 
-# 默认英文，然后让用户选择
-CFG[lang]="en"
-select_language
-load_i18n
+# 语言在 main() 中检查完 dialog 依赖后再选择
 
 
 # ── 颜色定义 ──
@@ -603,26 +601,40 @@ yes_no() {
     return $?
 }
 
+cancel_exit() {
+    clear
+    echo "$(t "安装已取消。")"
+    exit 0
+}
+
 input_box() {
-    dialog --title "$1" --inputbox "$2" 10 60 "$3" 2>&1 >/dev/tty
+    local result
+    result=$(dialog --title "$1" --inputbox "$2" 10 60 "$3" 2>&1 >/dev/tty) || cancel_exit
+    printf '%s' "$result"
 }
 
 password_box() {
-    dialog --title "$1" --passwordbox "$2" 10 60 2>&1 >/dev/tty
+    local result
+    result=$(dialog --title "$1" --passwordbox "$2" 10 60 2>&1 >/dev/tty) || cancel_exit
+    printf '%s' "$result"
 }
 
 menu_box() {
     local title="$1"
     local text="$2"
     shift 2
-    dialog --title "$title" --menu "$text" 20 70 15 "$@" 2>&1 >/dev/tty
+    local result
+    result=$(dialog --title "$title" --menu "$text" 20 70 15 "$@" 2>&1 >/dev/tty) || cancel_exit
+    printf '%s' "$result"
 }
 
 checklist_box() {
     local title="$1"
     local text="$2"
     shift 2
-    dialog --title "$title" --checklist "$text" 20 70 15 "$@" 2>&1 >/dev/tty
+    local result
+    result=$(dialog --title "$title" --checklist "$text" 20 70 15 "$@" 2>&1 >/dev/tty) || cancel_exit
+    printf '%s' "$result"
 }
 
 # ── 硬件检测 ──
@@ -699,19 +711,20 @@ detect_memory() {
 get_disks() {
     local disks=""
 
-    # 方法1: lsblk 不过滤 TYPE，只排除 rom/part/lvm
-    disks=$(lsblk -d -n -o NAME,SIZE,MODEL,TYPE 2>/dev/null | 
-        awk '$4!~/^rom$|^part$|^lvm$|^crypt$/ {print "/dev/"$1, $2, $3}')
+    # 方法1: lsblk 排除虚拟/从属设备（loop/ram/dm/md/rom/part/lvm/crypt）
+    disks=$(lsblk -d -n -o NAME,SIZE,MODEL,TYPE 2>/dev/null |
+        awk '$NF !~ /^(loop|ram|dm-|md|rom|part|lvm|crypt)/ {
+            model=$3; for (i=4; i<NF; i++) model=model" "$i;
+            print "/dev/"$1"|"$2"|"model
+        }')
 
     # 方法2: 如果方法1为空，遍历 /sys/block/（兼容所有内核识别的块设备）
     if [[ -z "$disks" ]]; then
         for dev in /sys/block/*; do
             [[ -d "$dev" ]] || continue
             local name=$(basename "$dev")
-            # 跳过 loop 和 ram
-            [[ "$name" == loop* ]] && continue
-            [[ "$name" == ram* ]] && continue
-            [[ "$name" == dm-* ]] && continue
+            # 跳过 loop/ram/dm/md 等虚拟设备
+            [[ "$name" == loop* || "$name" == ram* || "$name" == dm-* || "$name" == md* ]] && continue
             local size=$(cat "$dev/size" 2>/dev/null)
             [[ -z "$size" ]] && continue
             # 转换 size 为人类可读
@@ -723,7 +736,7 @@ get_disks() {
             fi
             local model=$(cat "$dev/device/model" 2>/dev/null | tr -d ' ')
             [[ -z "$model" ]] && model="Unknown"
-            disks="${disks}/dev/$name $size_hr $model"$'\n'
+            disks="${disks}/dev/$name|$size_hr|$model"$'\n'
         done
     fi
 
@@ -731,9 +744,10 @@ get_disks() {
     if [[ -z "$disks" ]]; then
         disks=$(blkid -o device 2>/dev/null | while read dev; do
             local name=$(basename "$dev")
+            [[ "$name" == loop* || "$name" == ram* || "$name" == dm-* || "$name" == md* ]] && continue
             local size=$(lsblk -d -n -o SIZE "/dev/$name" 2>/dev/null)
             [[ -z "$size" ]] && size="?"
-            echo "/dev/$name $size Unknown"
+            echo "/dev/$name|$size|Unknown"
         done)
     fi
 
@@ -783,7 +797,7 @@ page_welcome() {
 
     local choice=$(menu_box "$(t "选择安装模式")" "$(t "请选择安装模式:")" \
         "auto" "$(t "[AUTO] 自动安装 - 一键完成，默认配置")" \
-        "manual" "$(t "[CFG] 手动安装 - 逐步自定义")" 2>&1 >/dev/tty)
+        "manual" "$(t "[CFG] 手动安装 - 逐步自定义")")
 
     CFG[mode]="$choice"
 }
@@ -802,7 +816,7 @@ page_hw_detect() {
     $(t "硬件检测报告")
     ============
 
-    CPU:     $cpu
+    $cpu
     $(t "内存"):    $mem
     $(t "显卡"):    $gpu
     $(t "声卡"):    $audio
@@ -843,7 +857,8 @@ page_dual_boot_check() {
 
 page_disk_select() {
     local disks=()
-    while IFS=' ' read -r dev size model; do
+    while IFS='|' read -r dev size model; do
+        [[ -n "$dev" ]] || continue
         disks+=("$dev" "$size - $model")
     done <<< "$(get_disks)"
 
@@ -858,20 +873,29 @@ page_disk_select() {
 page_partition() {
     local choice=$(menu_box "$(t "分区方案")" "$(t "选择分区方式:")" \
         "auto" "$(t "自动分区 - EFI(512M) + Swap(8G) + Root(剩余)")" \
-        "manual" "$(t "手动分区 - 使用 cfdisk 自行划分")" 2>&1 >/dev/tty)
+        "custom" "自定义分区大小 - 按填写的容量自动分区" \
+        "cfdisk" "$(t "手动分区 - 使用 cfdisk 自行划分")")
 
     CFG[scheme]="$choice"
 
-    if [[ "$choice" == "manual" ]]; then
+    if [[ "$choice" == "custom" ]]; then
         CFG[efi_size]=$(input_box "$(t "EFI 分区")" "$(t "EFI 分区大小 (如 512M):")" "512M")
         CFG[swap_size]=$(input_box "$(t "Swap 分区")" "$(t "Swap 分区大小 (如 8G):")" "8G")
-        local root_size=$(input_box "$(t "Root 分区")" "$(t "Root 分区大小 (输 max 表示剩余全部):")" "max")
-        local home_size=$(input_box "$(t "Home 分区")" "$(t "Home 分区大小 (不需要输 none):")" "none")
+        CFG[root_size]=$(input_box "$(t "Root 分区")" "$(t "Root 分区大小 (输 max 表示剩余全部):")" "max")
+        CFG[home_size]=$(input_box "$(t "Home 分区")" "$(t "Home 分区大小 (不需要输 none):")" "none")
+    elif [[ "$choice" == "cfdisk" ]]; then
+        dialog --title "$(t "手动分区")" --msgbox "
+请先执行: cfdisk ${CFG[disk]}
+然后按如下挂载点挂载后再运行生成的安装脚本：
+  Root 分区 -> /mnt
+  EFI 分区  -> /mnt/boot/efi
+  Swap 分区 -> swapon
+" 14 60
     fi
 }
 
 page_format_confirm() {
-    dialog --title "$(t "[!] 格式化确认")" --yesno "
+    if ! dialog --title "$(t "[!] 格式化确认")" --yesno "
     $(t "即将格式化磁盘"): ${CFG[disk]}
     $(t "分区方案"): ${CFG[scheme]}
 
@@ -879,9 +903,7 @@ page_format_confirm() {
     $(t "[!] 所有数据将不可恢复！")
 
     $(t "是否确认继续？")
-" 15 60
-
-    if [[ $? -ne 0 ]]; then
+" 15 60; then
         dialog --title "$(t "已取消")" --msgbox "$(t "安装已取消。")" 8 40
         exit 0
     fi
@@ -889,7 +911,7 @@ page_format_confirm() {
     local fs=$(menu_box "$(t "文件系统")" "$(t "选择 Root 分区文件系统:")" \
         "ext4" "$(t "ext4 - 推荐，稳定可靠")" \
         "btrfs" "$(t "btrfs - 高级功能，支持快照")" \
-        "xfs" "$(t "xfs - 大文件性能优秀")" 2>&1 >/dev/tty)
+        "xfs" "$(t "xfs - 大文件性能优秀")")
     CFG[filesystem]="$fs"
 }
 
@@ -924,14 +946,14 @@ page_system_config() {
         "Asia/Taipei" "$(t "台北")" \
         "Asia/Tokyo" "$(t "东京")" \
         "Europe/London" "$(t "伦敦")" \
-        "America/New_York" "$(t "纽约")" 2>&1 >/dev/tty)
+        "America/New_York" "$(t "纽约")")
 
     CFG[locale]=$(menu_box "$(t "系统语言")" "$(t "选择系统语言:")" \
         "zh_CN.UTF-8" "$(t "简体中文")" \
         "zh_TW.UTF-8" "$(t "繁体中文")" \
         "en_US.UTF-8" "$(t "英文")" \
         "ja_JP.UTF-8" "$(t "日文")" \
-        "ko_KR.UTF-8" "$(t "韩文")" 2>&1 >/dev/tty)
+        "ko_KR.UTF-8" "$(t "韩文")")
 }
 
 page_desktop() {
@@ -940,14 +962,14 @@ page_desktop() {
         "kde" "$(t "KDE Plasma - 功能丰富，高度定制")" \
         "xfce" "$(t "XFCE - 轻量稳定")" \
         "hyprland" "$(t "Hyprland - Wayland 平铺，极客首选")" \
-        "none" "$(t "不安装桌面 - 仅基础系统")" 2>&1 >/dev/tty)
+        "none" "$(t "不安装桌面 - 仅基础系统")")
 
     local pkgs=$(checklist_box "$(t "额外软件")" "$(t "选择要安装的额外软件:")" \
         "browser" "$(t "浏览器 (Firefox)")" on \
         "editor" "$(t "编辑器 (Vim/Nano)")" on \
         "media" "$(t "多媒体 (VLC/MPV)")" off \
         "office" "$(t "办公套件 (LibreOffice)")" off \
-        "gaming" "$(t "游戏工具 (Steam/Lutris)")" off 2>&1 >/dev/tty)
+        "gaming" "$(t "游戏工具 (Steam/Lutris)")" off)
 
     [[ "$pkgs" == *"browser"* ]] && CFG[pkg_browser]="yes" || CFG[pkg_browser]="no"
     [[ "$pkgs" == *"editor"* ]] && CFG[pkg_editor]="yes" || CFG[pkg_editor]="no"
@@ -968,7 +990,7 @@ page_driver() {
         "tlp" "$(t "笔记本电源管理 (TLP)")" on \
         "printer" "$(t "打印机驱动 (CUPS)")" off \
         "camera" "$(t "摄像头驱动 (V4L)")" off \
-        "wine" "$(t "Wine 兼容层 + Lutris")" on 2>&1 >/dev/tty)
+        "wine" "$(t "Wine 兼容层 + Lutris")" on)
 
     [[ "$drivers" == *"audio"* ]] && CFG[install_audio]="yes" || CFG[install_audio]="no"
     [[ "$drivers" == *"wifi"* ]] && CFG[install_wifi]="yes" || CFG[install_wifi]="no"
@@ -983,7 +1005,7 @@ page_driver() {
 page_network() {
     CFG[mirror]=$(menu_box "$(t "镜像源")" "$(t "选择软件源:")" \
         "china" "$(t "中国镜像 (清华/中科大/阿里)")" \
-        "official" "$(t "官方镜像")" 2>&1 >/dev/tty)
+        "official" "$(t "官方镜像")")
 }
 
 page_confirm() {
@@ -1004,8 +1026,7 @@ page_confirm() {
     $(t "[!] 警告：此操作将格式化") ${CFG[disk]}！
 "
 
-    dialog --title "$(t "安装确认")" --yesno "$summary" 20 60
-    if [[ $? -ne 0 ]]; then
+    if ! dialog --title "$(t "安装确认")" --yesno "$summary" 20 60; then
         dialog --title "$(t "已取消")" --msgbox "$(t "安装已取消。")" 8 40
         exit 0
     fi
@@ -1013,11 +1034,60 @@ page_confirm() {
 
 # ── 脚本生成 ──
 
+# 将容量字符串（512M / 8G / 2T / 纯数字 MiB）转为 MiB
+size_to_mib() {
+    local s="${1,,}"
+    s="${s// /}"
+    local num unit
+    if [[ "$s" =~ ^([0-9]+)([mgt])(i?b)?$ ]]; then
+        num="${BASH_REMATCH[1]}"
+        unit="${BASH_REMATCH[2]}"
+        case "$unit" in
+            m) echo "$num" ;;
+            g) echo "$((num * 1024))" ;;
+            t) echo "$((num * 1024 * 1024))" ;;
+        esac
+        return 0
+    elif [[ "$s" =~ ^[0-9]+$ ]]; then
+        echo "$s"
+        return 0
+    fi
+    return 1
+}
+
+# NVMe / MMC / loop 分区名带 p 后缀（nvme0n1 -> nvme0n1p1）
+part_dev() {
+    local disk="$1" num="$2"
+    if [[ "$disk" =~ (nvme[0-9]+n[0-9]+|mmcblk[0-9]+|loop[0-9]+|nbd[0-9]+)$ ]]; then
+        echo "${disk}p${num}"
+    else
+        echo "${disk}${num}"
+    fi
+}
+
+# POSIX sh 单引号转义（安全嵌入密码等任意字符串）
+sh_quote() {
+    local s="$1"
+    s="${s//\'/\'\\\'\'}"
+    printf "'%s'" "$s"
+}
+
 generate_script() {
     local disk="${CFG[disk]}"
     local fs="${CFG[filesystem]}"
+    local p1 p2 p3 p4
+    p1=$(part_dev "$disk" 1)
+    p2=$(part_dev "$disk" 2)
+    p3=$(part_dev "$disk" 3)
+    p4=$(part_dev "$disk" 4)
 
-    # 构建包列表
+    # 自动模式使用默认密码 arch
+    if [[ "${CFG[mode]}" == "auto" ]]; then
+        CFG[password]="arch"
+        CFG[root_password]="arch"
+    fi
+
+    # 构建包列表（仅使用官方仓库软件包）
     local gpu_pkgs=""
     local gpu=$(detect_gpu)
     if [[ "$gpu" == *"NVIDIA"* ]]; then
@@ -1032,7 +1102,7 @@ generate_script() {
     [[ "${CFG[install_audio]}" == "yes" ]] && audio_pkgs="alsa-utils alsa-plugins pipewire pipewire-pulse pipewire-alsa pipewire-jack wireplumber pavucontrol"
 
     local wifi_pkgs=""
-    [[ "${CFG[install_wifi]}" == "yes" ]] && wifi_pkgs="wireless_tools wpa_supplicant iwd linux-firmware wireless-regdb broadcom-wl-dkms rtl88xxau-aircrack-dkms"
+    [[ "${CFG[install_wifi]}" == "yes" ]] && wifi_pkgs="wireless_tools wpa_supplicant iwd linux-firmware wireless-regdb broadcom-wl-dkms"
 
     local bt_pkgs=""
     [[ "${CFG[install_bt]}" == "yes" ]] && bt_pkgs="bluez bluez-utils"
@@ -1058,6 +1128,7 @@ generate_script() {
     [[ "${CFG[pkg_media]}" == "yes" ]] && extra_pkgs="$extra_pkgs vlc mpv ffmpeg"
     [[ "${CFG[pkg_office]}" == "yes" ]] && extra_pkgs="$extra_pkgs libreoffice-still libreoffice-still-zh-cn"
     [[ "${CFG[pkg_gaming]}" == "yes" ]] && extra_pkgs="$extra_pkgs steam lutris mangohud"
+    extra_pkgs="${extra_pkgs# }"
 
     local de_pkgs=""
     case "${CFG[de]}" in
@@ -1081,27 +1152,100 @@ Server = https://mirrors.aliyun.com/archlinux/\$repo/os/\$arch
 MIRROR"
     fi
 
-    local multilib=""
-    [[ -n "$wine_pkgs" ]] && multilib="sed -i '/\\[multilib\\]/,/^Include/s/^#//' /etc/pacman.conf
-pacman -Sy"
-
+    # 按方案与用户填写的容量生成分区命令
     local part_cmd=""
-    if [[ "${CFG[scheme]}" == "auto" ]]; then
-        part_cmd="parted -s $disk mklabel gpt
-parted -s $disk mkpart EFI fat32 1MiB 512MiB
-parted -s $disk set 1 esp on
-parted -s $disk mkpart Swap linux-swap 512MiB 8.5GiB
-parted -s $disk mkpart Root $fs 8.5GiB 100%
-mkfs.fat -F32 ${disk}1
-mkswap ${disk}2
-mkfs.$fs ${disk}3
-mount ${disk}3 /mnt
+    if [[ "${CFG[scheme]}" == "auto" || "${CFG[scheme]}" == "custom" ]]; then
+        local efi_mib swap_mib root_mib="max" home_mib=""
+        efi_mib=$(size_to_mib "${CFG[efi_size]}") || { echo "Invalid EFI size: ${CFG[efi_size]}" >&2; return 1; }
+        swap_mib=$(size_to_mib "${CFG[swap_size]}") || { echo "Invalid Swap size: ${CFG[swap_size]}" >&2; return 1; }
+        if [[ -n "${CFG[root_size]:-}" && "${CFG[root_size]}" != "max" ]]; then
+            root_mib=$(size_to_mib "${CFG[root_size]}") || { echo "Invalid Root size: ${CFG[root_size]}" >&2; return 1; }
+        fi
+        if [[ -n "${CFG[home_size]:-}" && "${CFG[home_size]}" != "none" ]]; then
+            home_mib=$(size_to_mib "${CFG[home_size]}") || { echo "Invalid Home size: ${CFG[home_size]}" >&2; return 1; }
+        fi
+
+        local disk_bytes disk_mib
+        disk_bytes=$(lsblk -b -dn -o SIZE "$disk" 2>/dev/null | head -1)
+        if [[ -z "$disk_bytes" && -r "/sys/block/$(basename "$disk")/size" ]]; then
+            disk_bytes=$(( $(cat "/sys/block/$(basename "$disk")/size") * 512 ))
+        fi
+        disk_mib=$(( ${disk_bytes:-0} / 1024 / 1024 ))
+        if (( disk_mib < efi_mib + swap_mib + 2048 )); then
+            echo "Disk $disk too small or size undetectable (${disk_mib} MiB)" >&2
+            return 1
+        fi
+
+        local efi_start=1
+        local efi_end=$((efi_start + efi_mib))
+        local swap_start=$efi_end
+        local swap_end=$((swap_start + swap_mib))
+        local root_start=$swap_end
+        local root_end="100%"
+        local use_home="no"
+
+        if [[ -n "$home_mib" ]]; then
+            if [[ "$root_mib" == "max" ]]; then
+                root_end=$((disk_mib - home_mib - 1))
+            else
+                root_end=$((root_start + root_mib))
+            fi
+            use_home="yes"
+        elif [[ "$root_mib" != "max" ]]; then
+            root_end=$((root_start + root_mib))
+        fi
+
+        if [[ "$root_end" != "100%" ]] && (( root_end <= root_start )); then
+            echo "Partition sizes exceed disk capacity (${disk_mib} MiB)" >&2
+            return 1
+        fi
+
+        local root_end_str
+        if [[ "$root_end" == "100%" ]]; then
+            root_end_str="100%"
+        else
+            root_end_str="${root_end}MiB"
+        fi
+
+        part_cmd="parted -s '$disk' mklabel gpt
+parted -s '$disk' mkpart primary ${efi_start}MiB ${efi_end}MiB
+parted -s '$disk' set 1 esp on
+parted -s '$disk' mkpart primary ${swap_start}MiB ${swap_end}MiB
+parted -s '$disk' mkpart primary ${root_start}MiB ${root_end_str}
+mkfs.fat -F32 '$p1'
+mkswap '$p2'
+mkfs.${fs} '$p3'
+mount '$p3' /mnt
 mkdir -p /mnt/boot/efi
-mount ${disk}1 /mnt/boot/efi
-swapon ${disk}2"
+mount '$p1' /mnt/boot/efi
+swapon '$p2'"
+        if [[ "$use_home" == "yes" ]]; then
+            part_cmd="${part_cmd}
+mkfs.${fs} '$p4'
+mkdir -p /mnt/home
+mount '$p4' /mnt/home"
+        fi
     else
-        part_cmd="$(t "# 手动分区 - 请使用 cfdisk $disk 分区后，手动格式化和挂载")"
+        part_cmd="# Manual partitioning - run: cfdisk $disk
+# Then mount root to /mnt, EFI partition to /mnt/boot/efi, and run swapon before executing this script"
     fi
+
+    # 在生成阶段把条件展开成字面命令，避免安装脚本里出现未定义变量
+    local svc_lines=""
+    [[ "${CFG[install_bt]}" == "yes" ]] && svc_lines="${svc_lines}systemctl enable bluetooth"$'\n'
+    [[ "${CFG[install_printer]}" == "yes" ]] && svc_lines="${svc_lines}systemctl enable cups"$'\n'
+    [[ "${CFG[install_tlp]}" == "yes" && "$(detect_laptop)" == "$(t "是")" ]] && svc_lines="${svc_lines}systemctl enable tlp"$'\n'
+
+    local de_line=""
+    [[ -n "$de_pkgs" ]] && de_line="pacman -S --needed --noconfirm $de_pkgs"
+    local extra_line=""
+    [[ -n "$extra_pkgs" ]] && extra_line="pacman -S --needed --noconfirm $extra_pkgs"
+    local wine_cfg=""
+    [[ "${CFG[install_wine]}" == "yes" ]] && wine_cfg="sudo -u ${CFG[username]} env HOME=/home/${CFG[username]} bash -c 'winetricks corefonts vcrun2019 dotnet48 dxvk 2>/dev/null || true'"
+
+    local root_pw_q user_pw_q
+    root_pw_q=$(sh_quote "${CFG[root_password]}")
+    user_pw_q=$(sh_quote "${CFG[password]}")
 
     cat > /tmp/arch-install.sh << EOF
 #!/bin/bash
@@ -1124,12 +1268,17 @@ echo "[AUTO] Arch Linux installation starting..."
 
 # 1. 基础设置
 echo "[NET] Setting up network..."
-timedatectl set-ntp true
+timedatectl set-ntp true || true
 
-# 2. 镜像源
+# 2. 镜像源与 multilib
 echo "[MIRROR] Configuring mirror source..."
 $mirror_block
-$multilib
+awk '
+    /^#?\\[multilib\\]/ { in_ml=1; sub(/^#/, ""); print; next }
+    in_ml && /^#?Include/ { sub(/^#/, ""); in_ml=0; print; next }
+    { print }
+' /etc/pacman.conf > /etc/pacman.conf.tmp && mv /etc/pacman.conf.tmp /etc/pacman.conf
+pacman -Sy
 
 # 3. 分区
 echo "[DISK] Partitioning $disk..."
@@ -1148,13 +1297,20 @@ pacstrap /mnt base base-devel linux linux-firmware linux-headers \\
     $gpu_pkgs $audio_pkgs $wifi_pkgs $bt_pkgs $tp_pkgs $tlp_pkgs $print_pkgs $cam_pkgs $wine_pkgs
 
 # 5. fstab
-genfstab -U /mnt >> /mnt/etc/fstab
+genfstab -U /mnt > /mnt/etc/fstab
 
 # 6. Chroot
 echo "[CFG] Configuring system..."
 arch-chroot /mnt /bin/bash << 'CHROOT'
 
-# 基础配置
+# 在目标系统中同样启用 multilib
+awk '
+    /^#?\\[multilib\\]/ { in_ml=1; sub(/^#/, ""); print; next }
+    in_ml && /^#?Include/ { sub(/^#/, ""); in_ml=0; print; next }
+    { print }
+' /etc/pacman.conf > /etc/pacman.conf.tmp && mv /etc/pacman.conf.tmp /etc/pacman.conf
+pacman -Sy
+
 ln -sf /usr/share/zoneinfo/${CFG[timezone]} /etc/localtime
 hwclock --systohc
 
@@ -1169,9 +1325,9 @@ cat > /etc/hosts << 'HOSTS'
 127.0.1.1   ${CFG[hostname]}.localdomain  ${CFG[hostname]}
 HOSTS
 
-echo "root:${CFG[root_password]}" | chpasswd
+printf '%s\n' root:${root_pw_q} | chpasswd
 useradd -m -G wheel,audio,video,storage,optical,power,network,lp,scanner -s /bin/bash ${CFG[username]}
-echo "${CFG[username]}:${CFG[password]}" | chpasswd
+printf '%s\n' ${CFG[username]}:${user_pw_q} | chpasswd
 
 echo "%wheel ALL=(ALL:ALL) ALL" > /etc/sudoers.d/wheel
 chmod 440 /etc/sudoers.d/wheel
@@ -1181,10 +1337,7 @@ systemctl enable NetworkManager
 systemctl enable fstrim.timer
 systemctl enable reflector.timer
 systemctl enable firewalld
-[[ -n "$bt_pkgs" ]] && systemctl enable bluetooth
-[[ -n "$print_pkgs" ]] && systemctl enable cups
-[[ -n "$tlp_pkgs" ]] && systemctl enable tlp
-
+${svc_lines}
 # zram
 cat > /etc/systemd/zram-generator.conf << 'ZRAM'
 [zram0]
@@ -1192,28 +1345,43 @@ zram-size = ram / 2
 compression-algorithm = zstd
 ZRAM
 
-# 防火墙
-firewall-cmd --set-default-zone=public
-firewall-cmd --permanent --add-service=ssh
+# 防火墙（chroot 内无 D-Bus，直接写 zone 配置）
+mkdir -p /etc/firewalld/zones
+cat > /etc/firewalld/zones/public.xml << 'FW'
+<?xml version="1.0" encoding="utf-8"?>
+<zone>
+  <short>Public</short>
+  <description>For use in public areas.</description>
+  <service name="ssh"/>
+  <service name="dhcpv6-client"/>
+</zone>
+FW
 
 # fstab 优化
 sed -i 's/relatime/noatime/' /etc/fstab
 
 # 桌面环境
-[[ -n "$de_pkgs" ]] && pacman -S --needed --noconfirm $de_pkgs
+$de_line
 $dm_enable
 
 # 额外软件
-[[ -n "$extra_pkgs" ]] && pacman -S --needed --noconfirm $extra_pkgs
+$extra_line
 
 # Wine 配置
-[[ -n "$wine_pkgs" ]] && sudo -u ${CFG[username]} bash -c 'winetricks corefonts vcrun2019 dotnet48 dxvk 2>/dev/null || true'
+$wine_cfg
+
+# 允许 os-prober 检测其他系统
+echo 'GRUB_DISABLE_OS_PROBER=false' >> /etc/default/grub
 
 CHROOT
 
-# 7. GRUB
+# 7. GRUB（自动识别 UEFI / Legacy BIOS）
 echo "[BOOT] Installing bootloader..."
-arch-chroot /mnt grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=GRUB
+if [[ -d /sys/firmware/efi ]]; then
+    arch-chroot /mnt grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=GRUB
+else
+    arch-chroot /mnt grub-install --target=i386-pc --recheck '$disk'
+fi
 arch-chroot /mnt grub-mkconfig -o /boot/grub/grub.cfg
 
 # 8. 完成
@@ -1223,18 +1391,18 @@ echo "============================================"
 echo "[OK] Arch Linux installation complete!"
 echo ""
 echo "Username: ${CFG[username]}"
-echo "密码:   ${CFG[password]}"
-echo "桌面:   ${CFG[de]}"
+printf '%s\n' 'Password: '${user_pw_q}
+echo "Desktop: ${CFG[de]}"
 echo ""
 echo "Please run reboot to restart"
 echo "============================================"
 EOF
 
-    chmod +x /tmp/arch-install.sh
+    chmod 700 /tmp/arch-install.sh
 }
 
 page_auto_confirm() {
-    dialog --title "$(t "[AUTO] 自动安装确认")" --yesno "
+    if ! dialog --title "$(t "[AUTO] 自动安装确认")" --yesno "
     $(t "即将执行自动安装，以下配置不可更改：")
 
     $(t "安装模式"):   $(t "全自动一键安装")
@@ -1253,9 +1421,7 @@ page_auto_confirm() {
     $(t "[!] 警告：此操作将格式化整个目标磁盘！")
 
     $(t "是否确认继续？")
-" 25 60
-
-    if [[ $? -ne 0 ]]; then
+" 25 60; then
         dialog --title "$(t "已取消")" --msgbox "$(t "安装已取消。")" 8 40
         exit 0
     fi
@@ -1301,29 +1467,39 @@ page_manual_install() {
 # ── 主流程 ──
 
 main() {
-    # 检查是否在 Live CD
-    if [[ ! -f /arch ]]; then
+    # 1. 检查 dialog（必须在任何 dialog 调用之前，缺失时只能用纯文本确认）
+    if ! command -v dialog &>/dev/null; then
+        echo "[!] dialog not found."
+        if command -v pacman &>/dev/null; then
+            local ans=""
+            read -r -p "Install dialog now? (pacman -Sy --noconfirm dialog) [Y/n] " ans || ans=""
+            if [[ "${ans,,}" == "n" || "${ans,,}" == "no" ]]; then
+                echo "[!] dialog is required to run this wizard"
+                exit 1
+            fi
+            pacman -Sy --noconfirm dialog || {
+                echo "[!] Failed to install dialog"
+                exit 1
+            }
+        else
+            echo "[!] dialog is required to run this wizard (pacman not found)"
+            exit 1
+        fi
+    fi
+
+    # 2. 语言选择与翻译表加载
+    CFG[lang]="en"
+    select_language
+    load_i18n
+
+    # 3. 检查是否在 Live CD（Arch ISO 中 /arch 是目录而非文件）
+    if [[ ! -d /run/archiso ]] && ! grep -q "archiso" /proc/cmdline 2>/dev/null; then
         dialog --title "$(t "[!] 环境检测")" --yesno "
     未检测到 Arch Live CD 环境。
     本向导应在 Arch ISO 启动后的 Live 环境中运行。
 
     当前仅为演示/测试模式，是否继续？
-" 12 60
-        [[ $? -ne 0 ]] && exit 0
-    fi
-
-    # 检查 dialog
-    if ! command -v dialog &>/dev/null; then
-        dialog --title "$(t "[!] 缺少依赖")" --yesno "
-    未找到 dialog 工具。
-    是否自动安装？ (pacman -S dialog)
-" 10 50
-        if [[ $? -eq 0 ]]; then
-            pacman -Sy --noconfirm dialog
-        else
-            echo "$(t "[!] 需要安装 dialog 才能运行本向导")"
-            exit 1
-        fi
+" 12 60 || exit 0
     fi
 
     # 欢迎页
