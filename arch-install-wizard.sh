@@ -1854,13 +1854,19 @@ MIRROR"
             disk_bytes=$(( $(cat "/sys/block/$(basename "$disk")/size") * 512 ))
         fi
         disk_mib=$(( ${disk_bytes:-0} / 1024 / 1024 ))
-        if (( disk_mib < efi_mib + swap_mib + 2048 )); then
+        if (( disk_mib < p1_mib + swap_mib + 2048 )); then
             echo "Disk $disk too small or size undetectable (${disk_mib} MiB)" >&2
             return 1
         fi
 
+        # Legacy BIOS + GPT needs a BIOS Boot partition for GRUB core.img
+        local uefi_boot=0
+        [[ -d /sys/firmware/efi ]] && uefi_boot=1
+        local p1_mib="$efi_mib"
+        (( uefi_boot )) || p1_mib=2
+
         local efi_start=1
-        local efi_end=$((efi_start + efi_mib))
+        local efi_end=$((efi_start + p1_mib))
         local swap_start=$efi_end
         local swap_end=$((swap_start + swap_mib))
         local root_start=$swap_end
@@ -1890,7 +1896,8 @@ MIRROR"
             root_end_str="${root_end}MiB"
         fi
 
-        part_cmd="parted -s '$disk' mklabel gpt
+        if (( uefi_boot )); then
+            part_cmd="parted -s '$disk' mklabel gpt
 parted -s '$disk' mkpart primary ${efi_start}MiB ${efi_end}MiB
 parted -s '$disk' set 1 esp on
 parted -s '$disk' mkpart primary ${swap_start}MiB ${swap_end}MiB
@@ -1902,6 +1909,17 @@ mount '$p3' /mnt
 mkdir -p /mnt/boot/efi
 mount '$p1' /mnt/boot/efi
 swapon '$p2'"
+        else
+            part_cmd="parted -s '$disk' mklabel gpt
+parted -s '$disk' mkpart primary ${efi_start}MiB ${efi_end}MiB
+parted -s '$disk' set 1 bios_grub on
+parted -s '$disk' mkpart primary ${swap_start}MiB ${swap_end}MiB
+parted -s '$disk' mkpart primary ${root_start}MiB ${root_end_str}
+mkswap '$p2'
+mkfs.${fs} '$p3'
+mount '$p3' /mnt
+swapon '$p2'"
+        fi
         if [[ "$use_home" == "yes" ]]; then
             part_cmd="${part_cmd}
 mkfs.${fs} '$p4'
