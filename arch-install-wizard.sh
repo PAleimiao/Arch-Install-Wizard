@@ -1598,6 +1598,16 @@ generate_script() {
         CFG[root_password]="arch"
     fi
 
+    # 按硬件选择固件子包，避免全量 linux-firmware 拉几百 MB 无用固件
+    local firmware_pkgs="linux-firmware-whence linux-firmware-realtek linux-firmware-other"
+    local pci_txt=$(lspci -nn 2>/dev/null || true)
+    echo "$pci_txt" | grep -qiE "amd|ati|radeon" && firmware_pkgs="$firmware_pkgs linux-firmware-amdgpu linux-firmware-radeon"
+    echo "$pci_txt" | grep -qi "intel" && firmware_pkgs="$firmware_pkgs linux-firmware-intel"
+    echo "$pci_txt" | grep -qi "nvidia" && firmware_pkgs="$firmware_pkgs linux-firmware-nvidia"
+    echo "$pci_txt" | grep -qiE "mediatek|mt76" && firmware_pkgs="$firmware_pkgs linux-firmware-mediatek"
+    echo "$pci_txt" | grep -qiE "broadcom|atheros|qualcomm" && firmware_pkgs="$firmware_pkgs linux-firmware-broadcom linux-firmware-atheros"
+    [[ "$firmware_pkgs" == "linux-firmware-whence linux-firmware-realtek linux-firmware-other" ]] && firmware_pkgs="linux-firmware"
+
     # 构建包列表（仅使用官方仓库软件包）
     local gpu_pkgs=""
     local gpu=$(detect_gpu)
@@ -1769,11 +1779,11 @@ mount '$p4' /mnt/home"
 set -e
 
 error_handler() {
-    echo "ERROR at line \$LINENO" >&2
-    echo "[\$(date)] Line \$LINENO: \$BASH_COMMAND" >> /tmp/arch-install-error.log
+    echo "[!] ERROR at line \$1" >&2
+    echo "[\$(date)] Line \$1: \$2" >> /tmp/arch-install-error.log
     exit 1
 }
-trap error_handler ERR
+trap 'error_handler \$LINENO "\$BASH_COMMAND"' ERR
 
 echo "[AUTO] Arch Linux installation starting..."
 
@@ -1798,8 +1808,15 @@ $part_cmd
 echo "[OK] Partitioning complete"
 
 # 4. Install base system
+# Keep pacman cache on target disk: Live ISO / is tmpfs in RAM and too small
+mkdir -p /mnt/var/cache/pacman/pkg
+avail_mib=\$(df -m /mnt | awk 'NR==2{print \$4}')
+if (( avail_mib < 5120 )); then
+    echo "[!] ERROR: /mnt free space is \${avail_mib} MiB, need at least 5120 MiB" >&2
+    exit 1
+fi
 echo "[PKG] Installing base system (may take 10-30 minutes)..."
-pacstrap /mnt base base-devel linux linux-firmware linux-headers \\
+pacstrap -c /mnt/var/cache/pacman/pkg /mnt base base-devel linux $firmware_pkgs linux-headers \\
     grub efibootmgr os-prober networkmanager vim nano git curl wget \\
     man-db man-pages texinfo bash-completion \\
     noto-fonts-cjk noto-fonts-emoji \\
@@ -1880,6 +1897,9 @@ $extra_line
 
 # Wine configuration
 $wine_cfg
+
+# Clean package cache to save disk space
+pacman -Scc --noconfirm >/dev/null 2>&1 || true
 
 # Allow os-prober to detect other systems
 echo 'GRUB_DISABLE_OS_PROBER=false' >> /etc/default/grub
