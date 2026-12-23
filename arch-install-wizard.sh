@@ -1394,6 +1394,29 @@ BANNER_CFG=(
 ". ....     ....###@.         #..##...        .."
 )
 
+BANNER_DONE=(
+"         ### #########"
+"      ## #       #  ##"
+"     ##      ##  ######"
+"    ##    ####     #####"
+"    #     ####  ####    #"
+"    ##                  #"
+"    ##               # ##"
+"    ##              ##"
+"    ###   ##############"
+" ####                   ###"
+"##              ########  ##"
+"#   ##         #       ### #"
+"#   ##        #         ## #"
+" #  ##        #          ###"
+"  ## #        #         ##"
+"     #        ##       ###"
+"######         ##########"
+"### ##           ###   ##"
+"   ##      ####### #####"
+"    ###### #     #######"
+)
+
 mode_banner() {
     local name="BANNER_AUTO"
     case "${CFG[mode]:-auto}" in
@@ -2051,6 +2074,10 @@ mount '$p4' /mnt/home"
     for bl in "${banner_arr[@]}"; do
         banner_echo+="echo '${bl}'"$'\n'
     done
+    local banner_done_echo=""
+    for bl in "${BANNER_DONE[@]}"; do
+        banner_done_echo+="echo '${bl}'"$'\n'
+    done
 
     cat > /tmp/arch-install.sh << EOF
 #!/bin/bash
@@ -2211,12 +2238,27 @@ echo ""
 echo "============================================"
 echo "[OK] Arch Linux installation complete!"
 echo ""
+$banner_done_echo
+echo ""
 echo "Username: ${CFG[username]}"
 printf '%s\n' 'Password: '${user_pw_q}
 echo "Desktop: ${CFG[de]}"
 echo ""
-echo "Please run reboot to restart"
 echo "============================================"
+if [[ -t 0 ]]; then
+    for cd_sec in 3 2 1; do
+        echo "Rebooting in \$cd_sec ... (press any key to cancel)"
+        if read -r -n 1 -t 1 _cd_key; then
+            echo ""
+            echo "Auto reboot canceled. Please run: reboot"
+            exit 0
+        fi
+    done
+else
+    echo "Rebooting in 3 seconds..."
+    sleep 3
+fi
+reboot
 EOF
 
     chmod 700 /tmp/arch-install.sh
