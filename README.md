@@ -10,12 +10,14 @@
 
 ### 无需 Python，纯 Bash + Dialog
 
-Arch Live CD 默认没有 Python 和 tkinter，本向导使用 **Bash + dialog** 编写，
-Live CD 中只需一行命令安装 dialog 即可运行：
+Arch Live CD 默认没有 Python、tkinter 和 git，本向导使用 **Bash + dialog** 编写，
+Live CD 中一行命令装好依赖即可运行：
 
 ```bash
-pacman -Sy --noconfirm dialog
+pacman -Sy --noconfirm dialog git
 ```
+
+界面提供 **拼音 / 英文 / 中式英语** 三种纯 ASCII 语言，适配没有中文字体的 Arch ISO。
 
 ### 硬件全面检测
 
@@ -39,7 +41,7 @@ pacman -Sy --noconfirm dialog
 | AMD | mesa vulkan-radeon xf86-video-amdgpu libva-mesa-driver |
 | Intel | mesa vulkan-intel xf86-video-intel intel-media-driver |
 | 声卡 | alsa-utils pipewire wireplumber pavucontrol |
-| 无线 | wireless_tools wpa_supplicant iwd linux-firmware broadcom-wl-dkms rtl88xxau-aircrack-dkms |
+| 无线 | wireless_tools wpa_supplicant iwd linux-firmware broadcom-wl-dkms |
 | 蓝牙 | bluez bluez-utils |
 | 触摸板 | xf86-input-libinput xf86-input-synaptics |
 | 笔记本 | tlp tlp-rdw acpi_call |
@@ -79,8 +81,8 @@ pacman -Sy --noconfirm dialog
 ```bash
 # 1. 启动 Arch ISO，进入 Live 环境
 # 2. 连接网络
-# 3. 安装 dialog（仅需这一步）
-pacman -Sy --noconfirm dialog
+# 3. 安装 dialog 和 git（ISO 默认没有 git，不装无法 clone）
+pacman -Sy --noconfirm dialog git
 
 # 4. 克隆并运行
 git clone https://github.com/PAleimiao/Arch-Install-Wizard.git
@@ -110,7 +112,13 @@ bash arch-install-wizard.sh
 - 笔记本电源：TLP（如为笔记本）
 - 系统优化：zram + swap + fstab + 防火墙
 - 预装软件：Firefox、Edge、QQ、微信、星火商店、LibreOffice、VLC、网易云音乐、VS Code
-- 装完：自动更新 + 重启
+- 装完：提示手动执行 `reboot`
+
+---
+
+## [LITE] 精简安装模式
+
+只装 GNOME + 简体中文 + Noto CJK 字体 + Fcitx5 拼音输入法 + 基础联网 + WorkBuddy AppImage，默认账号 `user` / 密码 `arch`，其余软件进系统后自行按需安装。
 
 ---
 
