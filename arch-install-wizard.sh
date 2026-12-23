@@ -1816,7 +1816,7 @@ if (( avail_mib < 5120 )); then
     exit 1
 fi
 echo "[PKG] Installing base system (may take 10-30 minutes)..."
-pacstrap -c /mnt/var/cache/pacman/pkg /mnt base base-devel linux $firmware_pkgs linux-headers \\
+pacstrap /mnt base base-devel linux $firmware_pkgs linux-headers \\
     grub efibootmgr os-prober networkmanager vim nano git curl wget \\
     man-db man-pages texinfo bash-completion \\
     noto-fonts-cjk noto-fonts-emoji \\
