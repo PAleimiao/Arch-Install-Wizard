@@ -1326,6 +1326,52 @@ detect_dual_boot() {
     echo -e "$warnings"
 }
 
+# ── 模式点阵横幅 (纯 ASCII，Arch ISO 无中文字体也能正常显示) ──
+
+BANNER_AUTO=(
+"  ######    ##      ##  ##########    ######"
+"##      ##  ##      ##      ##      ##      ##"
+"##      ##  ##      ##      ##      ##      ##"
+"##########  ##      ##      ##      ##      ##"
+"##      ##  ##      ##      ##      ##      ##"
+"##      ##  ##      ##      ##      ##      ##"
+"##      ##    ######        ##        ######"
+)
+
+BANNER_LITE=(
+"##          ##########  ##########  ##########"
+"##              ##          ##      ##"
+"##              ##          ##      ##"
+"##              ##          ##      ########"
+"##              ##          ##      ##"
+"##              ##          ##      ##"
+"##########  ##########      ##      ##########"
+)
+
+BANNER_CFG=(
+"  ########  ##########    ########"
+"##          ##          ##"
+"##          ##          ##"
+"##          ########    ##    ####"
+"##          ##          ##      ##"
+"##          ##          ##      ##"
+"  ########  ##            ########"
+)
+
+# 按当前安装模式输出对应点阵图；dialog 的 msgbox/yesno 文本可直接 $(mode_banner)
+mode_banner() {
+    local name="BANNER_AUTO"
+    case "${CFG[mode]:-auto}" in
+        lite)   name="BANNER_LITE" ;;
+        manual) name="BANNER_CFG" ;;
+    esac
+    local -n _banner_ref="$name"
+    local _line
+    for _line in "${_banner_ref[@]}"; do
+        printf '    %s\n' "$_line"
+    done
+}
+
 # ── 页面函数 ──
 
 page_welcome() {
@@ -1570,6 +1616,8 @@ page_network() {
 
 page_confirm() {
     local summary="
+$(mode_banner)
+
     $(t "安装配置摘要")
     ============
 
@@ -1586,7 +1634,7 @@ page_confirm() {
     $(t "[!] 警告：此操作将格式化") ${CFG[disk]}!
 "
 
-    if ! dialog --title "$(t "安装确认")" --yesno "$summary" 20 60; then
+    if ! dialog --title "$(t "安装确认")" --yesno "$summary" 29 68; then
         dialog --title "$(t "已取消")" --msgbox "$(t "安装已取消。")" 8 40
         exit 0
     fi
@@ -1945,6 +1993,17 @@ mount '$p4' /mnt/home"
     root_pw_q=$(sh_quote "${CFG[root_password]}")
     user_pw_q=$(sh_quote "${CFG[password]}")
 
+    # 生成脚本开头打印当前模式的点阵横幅（纯 ASCII，无引号冲突）
+    local banner_arr=("${BANNER_AUTO[@]}")
+    case "${CFG[mode]}" in
+        lite)   banner_arr=("${BANNER_LITE[@]}") ;;
+        manual) banner_arr=("${BANNER_CFG[@]}") ;;
+    esac
+    local banner_echo="" bl
+    for bl in "${banner_arr[@]}"; do
+        banner_echo+="echo '${bl}'"$'\n'
+    done
+
     cat > /tmp/arch-install.sh << EOF
 #!/bin/bash
 # ============================================================
@@ -1954,6 +2013,9 @@ mount '$p4' /mnt/home"
 # ============================================================
 
 set -e
+
+$banner_echo
+echo ""
 
 error_handler() {
     echo "[!] ERROR at line \$1" >&2
@@ -2114,6 +2176,8 @@ EOF
 
 page_lite_confirm() {
     if ! dialog --title "$(t "[LITE] 精简安装确认")" --yesno "
+$(mode_banner)
+
     $(t "即将执行精简安装，以下配置不可更改：")
 
     $(t "安装模式"):   $(t "精简安装")
@@ -2131,7 +2195,7 @@ page_lite_confirm() {
     $(t "[!] 警告：此操作将格式化整个目标磁盘！")
 
     $(t "是否确认继续？")
-" 25 62; then
+" 33 68; then
         dialog --title "$(t "已取消")" --msgbox "$(t "安装已取消。")" 8 40
         exit 0
     fi
@@ -2139,6 +2203,8 @@ page_lite_confirm() {
 
 page_auto_confirm() {
     if ! dialog --title "$(t "[AUTO] 自动安装确认")" --yesno "
+$(mode_banner)
+
     $(t "即将执行自动安装，以下配置不可更改：")
 
     $(t "安装模式"):   $(t "全自动一键安装")
@@ -2157,7 +2223,7 @@ page_auto_confirm() {
     $(t "[!] 警告：此操作将格式化整个目标磁盘！")
 
     $(t "是否确认继续？")
-" 25 60; then
+" 33 68; then
         dialog --title "$(t "已取消")" --msgbox "$(t "安装已取消。")" 8 40
         exit 0
     fi
