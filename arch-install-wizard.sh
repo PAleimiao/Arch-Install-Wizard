@@ -1623,7 +1623,7 @@ generate_script() {
     [[ "${CFG[install_audio]}" == "yes" ]] && audio_pkgs="alsa-utils alsa-plugins pipewire pipewire-pulse pipewire-alsa pipewire-jack wireplumber pavucontrol"
 
     local wifi_pkgs=""
-    [[ "${CFG[install_wifi]}" == "yes" ]] && wifi_pkgs="wireless_tools wpa_supplicant iwd linux-firmware wireless-regdb broadcom-wl-dkms"
+    [[ "${CFG[install_wifi]}" == "yes" ]] && wifi_pkgs="wireless_tools wpa_supplicant iwd wireless-regdb broadcom-wl-dkms"
 
     local bt_pkgs=""
     [[ "${CFG[install_bt]}" == "yes" ]] && bt_pkgs="bluez bluez-utils"
