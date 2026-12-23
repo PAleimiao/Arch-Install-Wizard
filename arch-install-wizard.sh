@@ -260,6 +260,23 @@ load_i18n_zh() {
     I18N["中国台北 (Taipei, China)"]="Zhong Guo Tai Bei (Taipei, China)"
     I18N["主机名不合法：仅允许字母、数字、点、横线和下划线，且不能以符号开头。"]="Zhu Ji Ming Bu He Fa: Jin Yun Xu Zi Mu, Shu Zi, Dian, Heng Xian He Xia Hua Xian."
     I18N["用户名不合法：需以小写字母或下划线开头，仅允许小写字母、数字、下划线和横线。"]="Yong Hu Ming Bu He Fa: Xu Yi Xiao Xie Zi Mu Huo Xia Hua Xian Kai Tou."
+    I18N["支持三种安装模式"]="Zhi Chi San Zhong An Zhuang Mo Shi"
+    I18N["[LITE] 精简安装 -> GNOME + 中文 + 输入法 + 上网 + WorkBuddy"]="[LITE] Jing Jian An Zhuang -> GNOME + Zhong Wen + Shu Ru Fa + Shang Wang + WorkBuddy"
+    I18N["[LITE] 精简安装 - GNOME + 中文 + 输入法 + 上网 + WorkBuddy"]="[LITE] Jing Jian An Zhuang - GNOME + Zhong Wen + Shu Ru Fa + Shang Wang + WorkBuddy"
+    I18N["[LITE] 精简安装确认"]="[LITE] Jing Jian An Zhuang Que Ren"
+    I18N["即将执行精简安装，以下配置不可更改："]="Ji Jiang Zhi Xing Jing Jian An Zhuang, Yi Xia Pei Zhi Bu Ke Geng Gai:"
+    I18N["精简安装"]="Jing Jian An Zhuang"
+    I18N["中文字体"]="Zhong Wen Zi Ti"
+    I18N["输入法"]="Shu Ru Fa"
+    I18N["中文拼音"]="Zhong Wen Pin Yin"
+    I18N["浏览器"]="Liu Lan Qi"
+    I18N["中文语言包"]="Zhong Wen Yu Yan Bao"
+    I18N["办公助手"]="Ban Gong Zhu Shou"
+    I18N["其余软件"]="Qi Yu Ruan Jian"
+    I18N["进系统后自行按需安装"]="Jin Xi Tong Hou Zi Xing An Xu An Zhuang"
+    I18N["精简模式配置:"]="Jing Jian Mo Shi Pei Zhi:"
+    I18N["  语言:   简体中文 + Fcitx5"]="  Yu Yan:   Jian Ti Zhong Wen + Fcitx5"
+    I18N["精简安装脚本已生成！"]="Jing Jian An Zhuang Jiao Ben Yi Sheng Cheng!"
 }
 
 load_i18n_en() {
@@ -511,6 +528,23 @@ load_i18n_en() {
     I18N["中国台北 (Taipei, China)"]="Taipei, China"
     I18N["主机名不合法：仅允许字母、数字、点、横线和下划线，且不能以符号开头。"]="Invalid hostname: use letters, digits, dot, dash, underscore only; must start with alphanumeric."
     I18N["用户名不合法：需以小写字母或下划线开头，仅允许小写字母、数字、下划线和横线。"]="Invalid username: must start with lowercase letter or underscore; only lowercase letters, digits, _ and - allowed."
+    I18N["支持三种安装模式"]="Supports three installation modes"
+    I18N["[LITE] 精简安装 -> GNOME + 中文 + 输入法 + 上网 + WorkBuddy"]="[LITE] Minimal Install -> GNOME + Chinese + IME + Network + WorkBuddy"
+    I18N["[LITE] 精简安装 - GNOME + 中文 + 输入法 + 上网 + WorkBuddy"]="[LITE] Minimal Install - GNOME + Chinese + IME + Network + WorkBuddy"
+    I18N["[LITE] 精简安装确认"]="[LITE] Minimal Install Confirmation"
+    I18N["即将执行精简安装，以下配置不可更改："]="About to run minimal install, following config cannot be changed:"
+    I18N["精简安装"]="Minimal Install"
+    I18N["中文字体"]="Chinese Fonts"
+    I18N["输入法"]="Input Method"
+    I18N["中文拼音"]="Chinese Pinyin"
+    I18N["浏览器"]="Web Browser"
+    I18N["中文语言包"]="Chinese Language Pack"
+    I18N["办公助手"]="Office Assistant"
+    I18N["其余软件"]="Other Software"
+    I18N["进系统后自行按需安装"]="Install other apps yourself after boot"
+    I18N["精简模式配置:"]="Minimal mode config:"
+    I18N["  语言:   简体中文 + Fcitx5"]="  Language:   Simplified Chinese + Fcitx5"
+    I18N["精简安装脚本已生成！"]="Minimal install script generated!"
 }
 
 load_i18n_ce() {
@@ -762,6 +796,23 @@ load_i18n_ce() {
     I18N["中国台北 (Taipei, China)"]="Taipei, China"
     I18N["主机名不合法：仅允许字母、数字、点、横线和下划线，且不能以符号开头。"]="Host name not good: only letter, number, dot, dash, underline; start with letter or number."
     I18N["用户名不合法：需以小写字母或下划线开头，仅允许小写字母、数字、下划线和横线。"]="User name not good: start with small letter or underline; only small letter, number, _ and -."
+    I18N["支持三种安装模式"]="Have three install modes"
+    I18N["[LITE] 精简安装 -> GNOME + 中文 + 输入法 + 上网 + WorkBuddy"]="[LITE] Simple Install -> GNOME + Chinese + Input + Internet + WorkBuddy"
+    I18N["[LITE] 精简安装 - GNOME + 中文 + 输入法 + 上网 + WorkBuddy"]="[LITE] Simple Install - GNOME + Chinese + Input + Internet + WorkBuddy"
+    I18N["[LITE] 精简安装确认"]="[LITE] Simple Install Confirm"
+    I18N["即将执行精简安装，以下配置不可更改："]="Simple install will run now, config below cannot change:"
+    I18N["精简安装"]="Simple Install"
+    I18N["中文字体"]="Chinese Font"
+    I18N["输入法"]="Input Method"
+    I18N["中文拼音"]="Chinese Pinyin"
+    I18N["浏览器"]="Browser"
+    I18N["中文语言包"]="Chinese Language Pack"
+    I18N["办公助手"]="Office Helper"
+    I18N["其余软件"]="Other Software"
+    I18N["进系统后自行按需安装"]="After boot, install what you need yourself"
+    I18N["精简模式配置:"]="Simple mode config:"
+    I18N["  语言:   简体中文 + Fcitx5"]="  Language:   Chinese + Fcitx5"
+    I18N["精简安装脚本已生成！"]="Simple install script is ready!"
 }
 
 load_i18n_en_fallback() {
@@ -1292,13 +1343,15 @@ page_welcome() {
     $(t "- 本向导会格式化目标磁盘")
     $(t "- 建议在虚拟机中先行测试")
 
-    $(t "支持两种安装模式"):
+    $(t "支持三种安装模式"):
     $(t "[AUTO] 自动安装 -> 一键傻瓜式")
+    $(t "[LITE] 精简安装 -> GNOME + 中文 + 输入法 + 上网 + WorkBuddy")
     $(t "[CFG]  手动安装 -> 逐步自定义")
-" 20 60
+" 21 68
 
     local choice=$(menu_box "$(t "选择安装模式")" "$(t "请选择安装模式:")" \
         "auto" "$(t "[AUTO] 自动安装 - 一键完成，默认配置")" \
+        "lite" "$(t "[LITE] 精简安装 - GNOME + 中文 + 输入法 + 上网 + WorkBuddy")" \
         "manual" "$(t "[CFG] 手动安装 - 逐步自定义")")
 
     CFG[mode]="$choice"
@@ -1592,10 +1645,38 @@ generate_script() {
     p3=$(part_dev "$disk" 3)
     p4=$(part_dev "$disk" 4)
 
-    # 自动模式使用默认密码 arch
-    if [[ "${CFG[mode]}" == "auto" ]]; then
+    # 自动/精简模式使用默认密码 arch
+    if [[ "${CFG[mode]}" == "auto" || "${CFG[mode]}" == "lite" ]]; then
         CFG[password]="arch"
         CFG[root_password]="arch"
+    fi
+
+    # 精简安装预设：GNOME + 中文 + 输入法 + 基础联网 + WorkBuddy
+    if [[ "${CFG[mode]}" == "lite" ]]; then
+        CFG[de]="gnome"
+        CFG[locale]="zh_CN.UTF-8"
+        CFG[scheme]="auto"
+        CFG[filesystem]="ext4"
+        CFG[efi_size]="512M"
+        CFG[swap_size]="8G"
+        CFG[root_size]="max"
+        CFG[home_size]="none"
+        CFG[mirror]="china"
+        CFG[username]="user"
+        CFG[hostname]="arch-pc"
+        CFG[install_audio]="yes"
+        CFG[install_wifi]="yes"
+        CFG[install_bt]="no"
+        CFG[install_touchpad]="no"
+        CFG[install_tlp]="no"
+        CFG[install_printer]="no"
+        CFG[install_camera]="no"
+        CFG[install_wine]="no"
+        CFG[pkg_browser]="yes"
+        CFG[pkg_editor]="no"
+        CFG[pkg_media]="no"
+        CFG[pkg_office]="no"
+        CFG[pkg_gaming]="no"
     fi
 
     # 按硬件选择固件子包，避免全量 linux-firmware 拉几百 MB 无用固件
@@ -1658,6 +1739,87 @@ generate_script() {
         xfce) de_pkgs="xfce4 xfce4-goodies lightdm lightdm-gtk-greeter" ;;
         hyprland) de_pkgs="hyprland waybar rofi-wayland swww kitty thunar dolphin xdg-desktop-portal-hyprland" ;;
     esac
+
+    local lite_pkgs=""
+    local wb_block=""
+    local lite_cfg_block=""
+    if [[ "${CFG[mode]}" == "lite" ]]; then
+        lite_pkgs="fcitx5 fcitx5-chinese-addons fcitx5-configtool fcitx5-gtk fcitx5-qt fuse2"
+
+        read -r -d '' wb_block <<'WB' || true
+# Download WorkBuddy AppImage from official Tencent CDN (non-fatal on failure)
+echo "[APP] Downloading WorkBuddy..."
+wb_avail=$(df -m /mnt | awk 'NR==2{print $4}')
+if (( wb_avail < 1024 )); then
+    echo "[!] Not enough space for WorkBuddy (${wb_avail} MiB); run install-workbuddy after boot"
+else
+mkdir -p /mnt/opt/workbuddy
+WB_JSON=$(curl -sL --max-time 15 "https://copilot.tencent.com/v2/update?platform=workbuddy-linux-x64-deb" || true)
+WB_VER=$(printf '%s' "$WB_JSON" | grep -o '"version":"[^"]*"' | head -1 | cut -d'"' -f4)
+WB_DEB=$(printf '%s' "$WB_JSON" | grep -o '"url":"[^"]*"' | head -1 | cut -d'"' -f4)
+WB_HASH="${WB_DEB##*-}"
+WB_HASH="${WB_HASH%.deb}"
+if [[ -n "$WB_VER" && -n "$WB_HASH" ]]; then
+    curl -fL --retry 2 --max-time 900 -o /mnt/opt/workbuddy/WorkBuddy.AppImage \
+        "https://download.codebuddy.cn/workbuddy/saas/linux-x64/WorkBuddy-linux-x64-${WB_VER}-${WB_HASH}.AppImage" || true
+fi
+if [[ -s /mnt/opt/workbuddy/WorkBuddy.AppImage ]]; then
+    chmod 755 /mnt/opt/workbuddy/WorkBuddy.AppImage
+    echo "[OK] WorkBuddy AppImage downloaded"
+else
+    echo "[!] WorkBuddy download failed; run install-workbuddy after boot"
+fi
+fi
+WB
+
+        read -r -d '' lite_cfg_block <<'LITE' || true
+# Chinese input method environment (fcitx5) and autostart
+mkdir -p /etc/environment.d /etc/xdg/autostart /usr/local/bin /usr/share/applications
+cat > /etc/environment.d/99-fcitx.conf << 'IME'
+GTK_IM_MODULE=fcitx
+QT_IM_MODULE=fcitx
+XMODIFIERS=@im=fcitx
+INPUT_METHOD=fcitx
+SDL_IM_MODULE=fcitx
+GLIB_IM_MODULE=fcitx
+IME
+cat > /etc/xdg/autostart/fcitx5.desktop << 'AUTO'
+[Desktop Entry]
+Type=Application
+Name=Fcitx5 Input Method
+Exec=/usr/bin/fcitx5
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true
+AUTO
+cat > /usr/share/applications/workbuddy.desktop << 'DESK'
+[Desktop Entry]
+Name=WorkBuddy
+Comment=Tencent WorkBuddy AI Agent
+Exec=/opt/workbuddy/WorkBuddy.AppImage --appimage-extract-and-run
+Icon=workbuddy
+Terminal=false
+Type=Application
+Categories=Office;Development;
+DESK
+cat > /usr/local/bin/install-workbuddy << 'WBINSTALL'
+#!/bin/bash
+set -e
+mkdir -p /opt/workbuddy
+WB_JSON=$(curl -sL --max-time 15 "https://copilot.tencent.com/v2/update?platform=workbuddy-linux-x64-deb")
+WB_VER=$(printf '%s' "$WB_JSON" | grep -o '"version":"[^"]*"' | head -1 | cut -d'"' -f4)
+WB_DEB=$(printf '%s' "$WB_JSON" | grep -o '"url":"[^"]*"' | head -1 | cut -d'"' -f4)
+WB_HASH="${WB_DEB##*-}"
+WB_HASH="${WB_HASH%.deb}"
+curl -fL --retry 2 --max-time 900 -o /opt/workbuddy/WorkBuddy.AppImage \
+    "https://download.codebuddy.cn/workbuddy/saas/linux-x64/WorkBuddy-linux-x64-${WB_VER}-${WB_HASH}.AppImage"
+chmod 755 /opt/workbuddy/WorkBuddy.AppImage
+echo "WorkBuddy installed: /opt/workbuddy/WorkBuddy.AppImage"
+echo "AUR alternative: yay -S workbuddy-agent"
+WBINSTALL
+chmod 755 /usr/local/bin/install-workbuddy
+LITE
+    fi
 
     local dm_enable=""
     [[ "${CFG[de]}" == "gnome" ]] && dm_enable="systemctl enable gdm"
@@ -1822,10 +1984,12 @@ pacstrap /mnt base base-devel linux $firmware_pkgs linux-headers \\
     noto-fonts-cjk noto-fonts-emoji \\
     xdg-utils xdg-user-dirs reflector pacman-contrib \\
     zram-generator ufw firewalld \\
-    $gpu_pkgs $audio_pkgs $wifi_pkgs $bt_pkgs $tp_pkgs $tlp_pkgs $print_pkgs $cam_pkgs $wine_pkgs
+    $gpu_pkgs $audio_pkgs $wifi_pkgs $bt_pkgs $tp_pkgs $tlp_pkgs $print_pkgs $cam_pkgs $wine_pkgs $lite_pkgs
 
 # 5. fstab
 genfstab -U /mnt > /mnt/etc/fstab
+
+$wb_block
 
 # 6. Chroot
 echo "[CFG] Configuring system..."
@@ -1898,6 +2062,7 @@ $extra_line
 # Wine configuration
 $wine_cfg
 
+$lite_cfg_block
 # Clean package cache to save disk space
 pacman -Scc --noconfirm >/dev/null 2>&1 || true
 
@@ -1932,6 +2097,31 @@ EOF
     chmod 700 /tmp/arch-install.sh
 }
 
+page_lite_confirm() {
+    if ! dialog --title "$(t "[LITE] 精简安装确认")" --yesno "
+    $(t "即将执行精简安装，以下配置不可更改：")
+
+    $(t "安装模式"):   $(t "精简安装")
+    $(t "桌面环境"):   GNOME (Wayland)
+    $(t "系统语言"):   $(t "简体中文") (zh_CN.UTF-8)
+    $(t "中文字体"):   Noto Sans CJK
+    $(t "输入法"):     Fcitx5 + $(t "中文拼音")
+    $(t "浏览器"):     Firefox + $(t "中文语言包")
+    $(t "办公助手"):   WorkBuddy (AppImage)
+    $(t "默认密码"):   arch ($(t "用户名"): user)
+    $(t "分区方案"):   $(t "自动") (EFI + Root + Swap)
+    $(t "镜像源"):     $(t "中国镜像")
+    $(t "其余软件"):   $(t "进系统后自行按需安装")
+
+    $(t "[!] 警告：此操作将格式化整个目标磁盘！")
+
+    $(t "是否确认继续？")
+" 25 62; then
+        dialog --title "$(t "已取消")" --msgbox "$(t "安装已取消。")" 8 40
+        exit 0
+    fi
+}
+
 page_auto_confirm() {
     if ! dialog --title "$(t "[AUTO] 自动安装确认")" --yesno "
     $(t "即将执行自动安装，以下配置不可更改：")
@@ -1961,8 +2151,15 @@ page_auto_confirm() {
 page_auto_install() {
     generate_script || exit 1
 
+    local mode_title
+    if [[ "${CFG[mode]}" == "lite" ]]; then
+        mode_title="$(t "精简安装脚本已生成！")"
+    else
+        mode_title="$(t "自动安装脚本已生成！")"
+    fi
+
     dialog --title "$(t "[OK] 脚本已生成")" --msgbox "
-    $(t "自动安装脚本已生成！")
+    $mode_title
 
     $(t "位置"): /tmp/arch-install.sh
 
@@ -2040,10 +2237,14 @@ main() {
     page_hw_detect
     page_dual_boot_check
 
-    if [[ "${CFG[mode]}" == "auto" ]]; then
-        # 自动模式
+    if [[ "${CFG[mode]}" == "auto" || "${CFG[mode]}" == "lite" ]]; then
+        # 自动 / 精简模式
         page_disk_select
-        page_auto_confirm
+        if [[ "${CFG[mode]}" == "lite" ]]; then
+            page_lite_confirm
+        else
+            page_auto_confirm
+        fi
         page_auto_install
     else
         # 手动模式
@@ -2065,7 +2266,14 @@ main() {
     echo ""
     echo "$(t "安装脚本位置: /tmp/arch-install.sh")"
     echo ""
-    if [[ "${CFG[mode]}" == "auto" ]]; then
+    if [[ "${CFG[mode]}" == "lite" ]]; then
+        echo "$(t "精简模式配置:")"
+        echo "$(t "  用户名: user")"
+        echo "$(t "  密码:   arch")"
+        echo "$(t "  桌面:   GNOME Wayland")"
+        echo "$(t "  语言:   简体中文 + Fcitx5")"
+        echo "  WorkBuddy: /opt/workbuddy/WorkBuddy.AppImage"
+    elif [[ "${CFG[mode]}" == "auto" ]]; then
         echo "$(t "自动模式配置:")"
         echo "$(t "  用户名: user")"
         echo "$(t "  密码:   arch")"
