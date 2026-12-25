@@ -276,7 +276,10 @@ load_i18n_zh() {
     I18N["进系统后自行按需安装"]="Jin Xi Tong Hou Zi Xing An Xu An Zhuang"
     I18N["精简模式配置:"]="Jing Jian Mo Shi Pei Zhi:"
     I18N["  语言:   简体中文 + Fcitx5"]="  Yu Yan:   Jian Ti Zhong Wen + Fcitx5"
-    I18N["精简安装脚本已生成！"]="Jing Jian An Zhuang Jiao Ben Yi Sheng Cheng!"
+    I18N["精简安装脚本已生成！"]="Jing Jian An Zhuang Jiao Ben Yi Sheng Cheng!"    I18N["覆盖安装确认"]="Fu Gai An Zhuang Que Ren"
+    I18N["检测到其他系统，是否覆盖安装？"]="Jian Ce Dao Qi Ta Xi Tong, Shi Fou Fu Gai An Zhuang?"
+    I18N["选择 [否] 将取消安装，保留现有系统和数据。"]="Xuan [No] jiang qu xiao an zhuang, bao liu xian you xi tong he shu ju."
+
 }
 
 load_i18n_en() {
@@ -544,7 +547,10 @@ load_i18n_en() {
     I18N["进系统后自行按需安装"]="Install other apps yourself after boot"
     I18N["精简模式配置:"]="Minimal mode config:"
     I18N["  语言:   简体中文 + Fcitx5"]="  Language:   Simplified Chinese + Fcitx5"
-    I18N["精简安装脚本已生成！"]="Minimal install script generated!"
+    I18N["精简安装脚本已生成！"]="Minimal install script generated!"    I18N["覆盖安装确认"]="Overwrite Confirmation"
+    I18N["检测到其他系统，是否覆盖安装？"]="Other OS detected. Overwrite and install anyway?"
+    I18N["选择 [否] 将取消安装，保留现有系统和数据。"]="Choose [No] to cancel and keep your existing system and data."
+
 }
 
 load_i18n_ce() {
@@ -809,7 +815,10 @@ load_i18n_ce() {
     I18N["进系统后自行按需安装"]="After boot, install what you want yourself"
     I18N["精简模式配置:"]="Simple mode config:"
     I18N["  语言:   简体中文 + Fcitx5"]="  Language:   Chinese + Fcitx5"
-    I18N["精简安装脚本已生成！"]="Simple script out already!"
+    I18N["精简安装脚本已生成！"]="Simple script out already!"    I18N["覆盖安装确认"]="Cover install? Sure bu sure?"
+    I18N["检测到其他系统，是否覆盖安装？"]="Have other OS ah! Cover install? OK bu OK?"
+    I18N["选择 [否] 将取消安装，保留现有系统和数据。"]="Pick [No] = no install liao, keep old system + data, OK?"
+
 }
 
 load_i18n_en_fallback() {
@@ -1042,7 +1051,10 @@ load_i18n_en_fallback() {
     I18N_EN["驱动安装"]="Driver install"
     I18N_EN["驱动选择"]="Driver Selection"
     I18N_EN["默认密码"]="Default Password"
-    I18N_EN["默认密码:   arch (用户名: user)"]="Default password:   arch (Username: user)"
+    I18N_EN["默认密码:   arch (用户名: user)"]="Default password:   arch (Username: user)"    I18N_EN["覆盖安装确认"]="Overwrite Confirmation"
+    I18N_EN["检测到其他系统，是否覆盖安装？"]="Other OS detected. Overwrite and install anyway?"
+    I18N_EN["选择 [否] 将取消安装，保留现有系统和数据。"]="Choose [No] to cancel and keep your existing system and data."
+
 }
 
 load_i18n() {
@@ -1473,6 +1485,29 @@ $(mode_banner)
 " 24 58 || exit 0
 }
 
+# 当前目标系统语言的可读名称（用于确认页与摘要）
+lang_display() {
+    case "${CFG[locale]}" in
+        zh_CN.UTF-8) printf '%s' "$(t "简体中文")" ;;
+        *)           printf '%s' "$(t "英文")" ;;
+    esac
+}
+
+# 自动 / 精简模式的目标系统语言选择（英文或简体中文）
+page_quick_lang() {
+    local choice
+    if [[ "${CFG[mode]}" == "lite" ]]; then
+        choice=$(menu_box "$(t "系统语言")" "$(t "选择系统语言:")" \
+            "zh_CN.UTF-8" "$(t "简体中文") (zh_CN.UTF-8)" \
+            "en_US.UTF-8" "$(t "英文") (en_US.UTF-8)")
+    else
+        choice=$(menu_box "$(t "系统语言")" "$(t "选择系统语言:")" \
+            "en_US.UTF-8" "$(t "英文") (en_US.UTF-8)" \
+            "zh_CN.UTF-8" "$(t "简体中文") (zh_CN.UTF-8)")
+    fi
+    [[ -n "$choice" ]] && CFG[locale]="$choice"
+}
+
 page_hw_detect() {
     local cpu=$(detect_cpu)
     local gpu=$(detect_gpu)
@@ -1515,6 +1550,17 @@ page_dual_boot_check() {
 
     $(t "下一步需要输入确认信息。")
 " 20 65
+
+        if ! dialog --title "$(t "覆盖安装确认")" --yesno "
+    $(t "检测到其他系统，是否覆盖安装？")
+
+    $warnings
+
+    $(t "选择 [否] 将取消安装，保留现有系统和数据。")
+" 18 65; then
+            dialog --title "$(t "已取消")" --msgbox "$(t "安装已取消。")" 8 40
+            exit 0
+        fi
 
         local confirm=$(input_box "$(t "确认")" "$(t "请输入 I KNOW 以确认继续:")" "")
         if [[ "$confirm" != "I KNOW" ]]; then
@@ -1770,7 +1816,7 @@ generate_script() {
     # 精简安装预设：GNOME + 中文 + 输入法 + 基础联网 + WorkBuddy
     if [[ "${CFG[mode]}" == "lite" ]]; then
         CFG[de]="gnome"
-        CFG[locale]="zh_CN.UTF-8"
+        [[ -n "${CFG[locale]:-}" ]] || CFG[locale]="zh_CN.UTF-8"
         CFG[scheme]="auto"
         CFG[filesystem]="ext4"
         CFG[efi_size]="512M"
@@ -1859,8 +1905,34 @@ generate_script() {
     local lite_pkgs=""
     local wb_block=""
     local lite_cfg_block=""
+    local ime_cfg_block=""
+    local ime_pkgs=""
+    if [[ "${CFG[locale]}" == "zh_CN.UTF-8" ]]; then
+        ime_pkgs="fcitx5 fcitx5-chinese-addons fcitx5-configtool fcitx5-gtk fcitx5-qt firefox-i18n-zh-cn"
+        read -r -d '' ime_cfg_block <<'IME_CFG' || true
+# Chinese input method environment (fcitx5) and autostart
+mkdir -p /etc/environment.d /etc/xdg/autostart
+cat > /etc/environment.d/99-fcitx.conf << 'IME'
+GTK_IM_MODULE=fcitx
+QT_IM_MODULE=fcitx
+XMODIFIERS=@im=fcitx
+INPUT_METHOD=fcitx
+SDL_IM_MODULE=fcitx
+GLIB_IM_MODULE=fcitx
+IME
+cat > /etc/xdg/autostart/fcitx5.desktop << 'AUTO'
+[Desktop Entry]
+Type=Application
+Name=Fcitx5 Input Method
+Exec=/usr/bin/fcitx5
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true
+AUTO
+IME_CFG
+    fi
     if [[ "${CFG[mode]}" == "lite" ]]; then
-        lite_pkgs="fcitx5 fcitx5-chinese-addons fcitx5-configtool fcitx5-gtk fcitx5-qt fuse2"
+        lite_pkgs="fuse2"
 
         read -r -d '' wb_block <<'WB' || true
 # Download WorkBuddy AppImage from official Tencent CDN (non-fatal on failure)
@@ -1889,26 +1961,8 @@ fi
 WB
 
         read -r -d '' lite_cfg_block <<'LITE' || true
-# Chinese input method environment (fcitx5) and autostart
-mkdir -p /etc/environment.d /etc/xdg/autostart /usr/local/bin /usr/share/applications
-cat > /etc/environment.d/99-fcitx.conf << 'IME'
-GTK_IM_MODULE=fcitx
-QT_IM_MODULE=fcitx
-XMODIFIERS=@im=fcitx
-INPUT_METHOD=fcitx
-SDL_IM_MODULE=fcitx
-GLIB_IM_MODULE=fcitx
-IME
-cat > /etc/xdg/autostart/fcitx5.desktop << 'AUTO'
-[Desktop Entry]
-Type=Application
-Name=Fcitx5 Input Method
-Exec=/usr/bin/fcitx5
-Terminal=false
-NoDisplay=true
-X-GNOME-Autostart-enabled=true
-AUTO
-cat > /usr/share/applications/workbuddy.desktop << 'DESK'
+mkdir -p /usr/local/bin /usr/share/applications
+cat > /usr/share/applications/workbuddy.desktop << 'DESK' 
 [Desktop Entry]
 Name=WorkBuddy
 Comment=Tencent WorkBuddy AI Agent
@@ -1936,6 +1990,8 @@ WBINSTALL
 chmod 755 /usr/local/bin/install-workbuddy
 LITE
     fi
+    local cfg_extra_block="${ime_cfg_block}"
+    [[ "${CFG[mode]}" == "lite" ]] && cfg_extra_block="${cfg_extra_block}${lite_cfg_block}"
 
     local dm_enable=""
     [[ "${CFG[de]}" == "gnome" ]] && dm_enable="systemctl enable gdm"
@@ -2136,7 +2192,7 @@ pacstrap /mnt base base-devel linux $firmware_pkgs linux-headers \\
     noto-fonts-cjk noto-fonts-emoji \\
     xdg-utils xdg-user-dirs reflector pacman-contrib \\
     zram-generator ufw firewalld \\
-    $gpu_pkgs $audio_pkgs $wifi_pkgs $bt_pkgs $tp_pkgs $tlp_pkgs $print_pkgs $cam_pkgs $wine_pkgs $lite_pkgs
+    $gpu_pkgs $audio_pkgs $wifi_pkgs $bt_pkgs $tp_pkgs $tlp_pkgs $print_pkgs $cam_pkgs $wine_pkgs $lite_pkgs $ime_pkgs
 
 # 5. fstab
 genfstab -U /mnt > /mnt/etc/fstab
@@ -2214,7 +2270,7 @@ $extra_line
 # Wine configuration
 $wine_cfg
 
-$lite_cfg_block
+$cfg_extra_block
 # Clean package cache to save disk space
 pacman -Scc --noconfirm >/dev/null 2>&1 || true
 
@@ -2270,9 +2326,9 @@ page_lite_confirm() {
 
     $(t "安装模式"):   $(t "精简安装")
     $(t "桌面环境"):   GNOME (Wayland)
-    $(t "系统语言"):   $(t "简体中文") (zh_CN.UTF-8)
+    $(t "系统语言"):   $(lang_display) (${CFG[locale]})
     $(t "中文字体"):   Noto Sans CJK
-    $(t "输入法"):     Fcitx5 + $(t "中文拼音")
+$(if [[ "${CFG[locale]}" == "zh_CN.UTF-8" ]]; then printf '    %s:     Fcitx5 + %s' "$(t "输入法")" "$(t "中文拼音")"; else printf '    %s:     -' "$(t "输入法")"; fi)
     $(t "浏览器"):     Firefox + $(t "中文语言包")
     $(t "办公助手"):   WorkBuddy (AppImage)
     $(t "默认密码"):   arch ($(t "用户名"): user)
@@ -2295,7 +2351,7 @@ page_auto_confirm() {
 
     $(t "安装模式"):   $(t "全自动一键安装")
     $(t "桌面环境"):   GNOME Wayland
-    $(t "系统语言"):   $(t "英文") (en_US.UTF-8)
+    $(t "系统语言"):   $(lang_display) (${CFG[locale]})
     $(t "默认密码"):   arch ($(t "用户名"): user)
     $(t "分区方案"):   $(t "自动") (EFI + Root + Swap)
     $(t "镜像源"):     $(t "中国镜像")
@@ -2407,6 +2463,7 @@ main() {
 
     if [[ "${CFG[mode]}" == "auto" || "${CFG[mode]}" == "lite" ]]; then
         # 自动 / 精简模式
+        page_quick_lang
         page_disk_select
         if [[ "${CFG[mode]}" == "lite" ]]; then
             page_lite_confirm
@@ -2439,14 +2496,18 @@ main() {
         echo "$(t "  用户名: user")"
         echo "$(t "  密码:   arch")"
         echo "$(t "  桌面:   GNOME Wayland")"
-        echo "$(t "  语言:   简体中文 + Fcitx5")"
+        if [[ "${CFG[locale]}" == "zh_CN.UTF-8" ]]; then
+            echo "$(t "  语言:   简体中文 + Fcitx5")"
+        else
+            echo "  $(t "语言"):   $(lang_display) (${CFG[locale]})"
+        fi
         echo "  WorkBuddy: /opt/workbuddy/WorkBuddy.AppImage"
     elif [[ "${CFG[mode]}" == "auto" ]]; then
         echo "$(t "自动模式配置:")"
         echo "$(t "  用户名: user")"
         echo "$(t "  密码:   arch")"
         echo "$(t "  桌面:   GNOME Wayland")"
-        echo "$(t "  语言:   英文")"
+        echo "  $(t "语言"):   $(lang_display) (${CFG[locale]})"
     else
         echo "$(t "手动模式配置:")"
         echo "  $(t "用户名"): ${CFG[username]}"

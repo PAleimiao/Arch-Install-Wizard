@@ -1,5 +1,7 @@
 # [CN] Arch Linux 安装向导
 
+**简体中文** | [English](README.en.md)
+
 > [!] 警告：本工具涉及磁盘分区和系统安装操作，请谨慎使用！
 > 
 > 请在 Arch Linux Live CD 环境中运行本向导。
@@ -97,7 +99,7 @@ bash arch-install-wizard.sh
 **默认配置：**
 
 - 桌面环境：GNOME Wayland
-- 系统语言：英文 (en_US.UTF-8)
+- 系统语言：英文或简体中文（向导内可选，选中文会同时装 Noto CJK 字体和 Fcitx5 拼音输入法）
 - 默认密码：arch（用户名: user）
 - 分区方案：自动（EFI 512M + Swap 8G + Root 剩余）
 - 镜像源：中国镜像
@@ -111,14 +113,14 @@ bash arch-install-wizard.sh
 - 摄像头：V4L
 - 笔记本电源：TLP（如为笔记本）
 - 系统优化：zram + swap + fstab + 防火墙
-- 预装软件：Firefox、Edge、QQ、微信、星火商店、LibreOffice、VLC、网易云音乐、VS Code
-- 装完：提示手动执行 `reboot`
+- 预装软件：Firefox（含中文语言包）、nano/vim/neovim，其余软件进系统后自行安装
+- 装完：显示完成点阵图，3 秒倒计时自动重启（倒计时中按任意键可取消，改为手动 `reboot`）
 
 ---
 
 ## [LITE] 精简安装模式
 
-只装 GNOME + 简体中文 + Noto CJK 字体 + Fcitx5 拼音输入法 + 基础联网 + WorkBuddy AppImage，默认账号 `user` / 密码 `arch`，其余软件进系统后自行按需安装。
+只装 GNOME + 简体中文或英文（向导内可选）+ Noto CJK 字体 +（选中文时）Fcitx5 拼音输入法 + 基础联网 + WorkBuddy AppImage，默认账号 `user` / 密码 `arch`，其余软件进系统后自行按需安装。
 
 ---
 
@@ -150,8 +152,9 @@ bash arch-install-wizard.sh
 **若检测到：**
 1. 蜂鸣器响 3 声
 2. 显示检测到的系统列表
-3. 必须输入 "I KNOW"（全大写）才能继续
-4. 建议手动分区避免破坏其他系统
+3. 询问**是否覆盖安装**（选「否」直接取消安装，保留现有系统和数据）
+4. 选「是」后还必须输入 "I KNOW"（全大写）才能继续
+5. 建议使用手动模式自定义分区，避免破坏其他系统
 
 ---
 
